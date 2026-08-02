@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+/**
+ * Three typefaces, and which one a string is set in tells you where the words came from.
+ *
+ *   serif  words taken from the page or from a fetched document — never ours
+ *   sans   the tool speaking in its own voice
+ *   mono   machine-read facts: counts, states, hashes, dates
+ *
+ * That is the whole visual system. It exists because the most dangerous confusion in a tool
+ * like this is between what a document said and what the tool concluded, and a label is easy
+ * to crop out of a screenshot while a typeface is not.
+ *
+ * No colour in this file encodes a verdict. Evidence states, stances, and degradations are
+ * all set in the same ink. Absence renders at --ink-quiet in body type, never in accent,
+ * never bold, never in a warning hue — because absence of a signal means nothing (§2.2), and
+ * a yellow triangle would say otherwise.
+ */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: ui-serif, Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', monospace;
+
+  --color-paper: #fbfbf9;
+  --color-ink: #17181c;
+  --color-ink-quiet: #5c6069;
+  --color-rule: #e4e4e0;
+  --color-mark: #3d4a7a;
+  --color-mark-hollow: #a6a294;
+  --color-raise: #f2f2ee;
+}
+
+@layer theme {
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-paper: #141518;
+      --color-ink: #e8e8e4;
+      --color-ink-quiet: #94979e;
+      --color-rule: #2a2c31;
+      --color-mark: #93a2d8;
+      --color-mark-hollow: #6b6a62;
+      --color-raise: #1c1e22;
+    }
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-mark);
+  outline-offset: 2px;
+  border-radius: 1px;
+}
+
+/* The counted/uncounted ledger. A filled mark counted toward the claim's state; a hollow one
+   was read and shown but not counted. Same ink, different weight — the arithmetic in
+   docs/EVIDENCE-STATES.md made visible without colour and without a score. */
+.ledger-mark {
+  width: 3px;
+  align-self: stretch;
+  background: var(--color-mark);
+}
+.ledger-mark[data-counted='false'] {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-mark-hollow) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.disclosure-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 180ms ease;
+}
+.disclosure-body[data-open='false'] {
+  grid-template-rows: 0fr;
+}
+.disclosure-body > div {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure-body {
+    transition: none;
+  }
+}
