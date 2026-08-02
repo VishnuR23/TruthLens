@@ -685,7 +685,7 @@
           "type": "object",
           "description": "Percentiles are meaningless without a stated baseline, so the corpus and genre are displayed next to every percentile.",
           "additionalProperties": false,
-          "required": ["id", "version", "genre", "displayName"],
+          "required": ["id", "version", "genre", "displayName", "documentCount"],
           "properties": {
             "id": { "type": "string" },
             "version": { "type": "string" },
