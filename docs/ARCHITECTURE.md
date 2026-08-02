@@ -25,13 +25,13 @@ pnpm workspaces. `packages/core` is the only place analysis logic lives; the ext
 
 ```ts
 interface AnalysisEnvironment {
-  llm: LLMProvider | null;         // null is a supported state, not an error
-  retrievers: Retriever[];         // may be empty
+  llm: LLMProvider | null; // null is a supported state, not an error
+  retrievers: Retriever[]; // may be empty
   stance: StanceClassifier | null; // null → every Source.stance is 'unrated'
-  fetcher: Fetcher;                // robots-aware; the only way core touches the network
+  fetcher: Fetcher; // robots-aware; the only way core touches the network
   cache: Cache;
-  clock: Clock;                    // injected so tests are deterministic and temporal rules are testable
-  budget: Budget;                  // token and wall-clock ceilings, enforced in core
+  clock: Clock; // injected so tests are deterministic and temporal rules are testable
+  budget: Budget; // token and wall-clock ceilings, enforced in core
 }
 ```
 
@@ -43,12 +43,12 @@ Everything in core is unit-testable against fakes with no network. That is the a
 
 MV3 gives us four execution contexts, and which code runs where is forced by platform constraints rather than taste.
 
-| Context | Runs | Why there |
-|---|---|---|
-| **Content script** | Text extraction, hidden-text detection, the overlay layer, anchor resolution | Only context with DOM access. |
-| **Service worker** | Orchestration, retrieval, fetching, LLM calls, cache | Survives side-panel close; cross-origin fetch bypasses CORS given `host_permissions`. |
-| **Side panel page** | React UI **and all ONNX inference** | WebGPU is not available in an MV3 service worker. Inference must live in a document context, and the side panel is the one we already have open. |
-| **Offscreen document** | Inference when the side panel is closed (auto-analysis) | Only used if per-domain auto-analysis is enabled. Not in the Phase 1 build. |
+| Context                | Runs                                                                         | Why there                                                                                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Content script**     | Text extraction, hidden-text detection, the overlay layer, anchor resolution | Only context with DOM access.                                                                                                                    |
+| **Service worker**     | Orchestration, retrieval, fetching, LLM calls, cache                         | Survives side-panel close; cross-origin fetch bypasses CORS given `host_permissions`.                                                            |
+| **Side panel page**    | React UI **and all ONNX inference**                                          | WebGPU is not available in an MV3 service worker. Inference must live in a document context, and the side panel is the one we already have open. |
+| **Offscreen document** | Inference when the side panel is closed (auto-analysis)                      | Only used if per-domain auto-analysis is enabled. Not in the Phase 1 build.                                                                      |
 
 The stance model running in the side panel page is a Phase 1 decision, not a Phase 3 optimisation: a cross-encoder over ~40 passage pairs is 4–16 s on WASM single-threaded, and WebGPU is what makes Panel B's budget reachable. WASM remains the fallback and its slower path is what the p95 budget is measured against.
 
@@ -102,19 +102,19 @@ Results stream. Framing renders from the lexical path within its 200 ms budget b
 
 Restated from the brief per ADR-011, because two of the originals were not reachable:
 
-| Budget | Target |
-|---|---|
-| Panel C, 1,000 words, warm models | p95 < 1.2 s |
-| Panel C, no-model fallback path | p95 < 200 ms |
-| Bundled on-device model set (store build) | ≤ 40 MB |
-| Bundled model set (self-hosted build, with NLI) | ≤ 120 MB |
-| Extension JS + CSS | ≤ 2 MB gzipped |
-| Extension total store package | ≤ 50 MB |
-| Panel B claim card with decomposed questions visible | < 4 s |
-| Panel B first verified source | < 12 s |
-| Panel B complete, 5 claims | p95 < 25 s |
-| LLM tokens per analysis | < 15 k in / < 2 k out |
-| Memory, idle side panel | < 150 MB |
+| Budget                                               | Target                |
+| ---------------------------------------------------- | --------------------- |
+| Panel C, 1,000 words, warm models                    | p95 < 1.2 s           |
+| Panel C, no-model fallback path                      | p95 < 200 ms          |
+| Bundled on-device model set (store build)            | ≤ 40 MB               |
+| Bundled model set (self-hosted build, with NLI)      | ≤ 120 MB              |
+| Extension JS + CSS                                   | ≤ 2 MB gzipped        |
+| Extension total store package                        | ≤ 50 MB               |
+| Panel B claim card with decomposed questions visible | < 4 s                 |
+| Panel B first verified source                        | < 12 s                |
+| Panel B complete, 5 claims                           | p95 < 25 s            |
+| LLM tokens per analysis                              | < 15 k in / < 2 k out |
+| Memory, idle side panel                              | < 150 MB              |
 
 Enforced by automated checks; CI fails on regression. BYOK mode shows a cost estimate before running and a running session total.
 
@@ -122,13 +122,13 @@ Enforced by automated checks; CI fails on regression. BYOK mode shows a cost est
 
 Sizes measured from the Hugging Face API on 2026-08-01, not assumed.
 
-| Job | Choice | Size | Tier |
-|---|---|---|---|
-| Embeddings, dedup, clustering | `Xenova/all-MiniLM-L6-v2` int8 | 23.0 MB | store |
-| POS / dependency | `wink-nlp` + `wink-eng-lite-web-model` | ~3 MB | store |
-| Sentiment | VADER (pure JS, permissive) | 0 | store |
-| NER, entity treatment | wink-nlp rules + gazetteer | 0 | store |
-| NLI / stance | `Xenova/nli-deberta-v3-xsmall` quantized | 87.2 MB | self-hosted / Mode B |
+| Job                           | Choice                                   | Size    | Tier                 |
+| ----------------------------- | ---------------------------------------- | ------- | -------------------- |
+| Embeddings, dedup, clustering | `Xenova/all-MiniLM-L6-v2` int8           | 23.0 MB | store                |
+| POS / dependency              | `wink-nlp` + `wink-eng-lite-web-model`   | ~3 MB   | store                |
+| Sentiment                     | VADER (pure JS, permissive)              | 0       | store                |
+| NER, entity treatment         | wink-nlp rules + gazetteer               | 0       | store                |
+| NLI / stance                  | `Xenova/nli-deberta-v3-xsmall` quantized | 87.2 MB | self-hosted / Mode B |
 
 The brief's `nli-deberta-v3-small` is 161 MB int8 and does not fit any budget. `bert-base-NER` at 108.5 MB int8 buys accurate NER at the cost of the entire stance tier; wink-nlp's rule-based NER is the trade we take. Both substitutions are recorded in `DEVIATIONS.md`.
 
@@ -139,7 +139,7 @@ Every framing detector has a lexical implementation that runs before models load
 ```ts
 interface LLMProvider {
   name: string;
-  complete(req: StructuredRequest): Promise<StructuredResponse>;  // JSON-schema-constrained only
+  complete(req: StructuredRequest): Promise<StructuredResponse>; // JSON-schema-constrained only
   estimateCost(req: StructuredRequest): CostEstimate;
 }
 interface Retriever {
