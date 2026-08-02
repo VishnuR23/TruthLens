@@ -1,0 +1,61 @@
+name: Bug report
+description: Something behaves differently from how it is documented to behave.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not attach an analysis of a private individual's writing, and do not name a
+        person as an example. Link a public document and describe the behaviour instead.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: |
+        A public URL or a fixture, the text you selected, and the steps. If the output was
+        wrong, paste the exported JSON — it carries the source URLs, timestamps, model
+        versions, and prompt hashes needed to reproduce it.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: panel
+    attributes:
+      label: Which panel
+      options:
+        - Provenance
+        - Evidence
+        - Framing
+        - The extension itself (capture, panel, permissions)
+        - The optional self-hosted proxy
+        - Build, CI, or codegen
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit you built from, and your browser version.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before filing
+      options:
+        - label: I checked LIMITATIONS.md and this is not a documented limitation.
+          required: true
+        - label: This is not a security vulnerability. (Those go through the Security tab.)
+          required: true

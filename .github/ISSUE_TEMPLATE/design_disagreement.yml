@@ -1,0 +1,41 @@
+name: Design disagreement
+description: You think a documented decision is wrong. This is the most useful issue you can file right now.
+labels: [design]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The code is a skeleton; the design is what will be hard to change later. An argument
+        against an evidence-state rule is worth more than a pull request at this stage.
+
+  - type: input
+    id: target
+    attributes:
+      label: What you disagree with
+      description: The rule, ADR, schema field, or copy string. e.g. "R4 in EVIDENCE-STATES.md" or "ADR-014".
+    validations:
+      required: true
+
+  - type: textarea
+    id: argument
+    attributes:
+      label: Why it is wrong
+      description: What goes wrong, for whom, and under what circumstances.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternative
+    attributes:
+      label: What it should be instead
+      description: |
+        And what your alternative costs. Most of these decisions are trades rather than
+        mistakes, and the trade you would make instead is the interesting part.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Papers, benchmarks, worked examples, or a case where the current rule produces a bad output. Optional but persuasive.
