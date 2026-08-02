@@ -1,0 +1,736 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/veritas-lens/veritas-lens/schema/analysis.schema.json",
+  "title": "Analysis",
+  "description": "The complete result of one veritas-lens analysis. This document is the single source of truth for the shape of every result; Zod types and Pydantic models are generated from it in CI and the build fails on drift. Nothing in this schema expresses a summary judgement about the analysed content: there is deliberately no aggregate score, no verdict, and no truth rating anywhere in this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "createdAt", "engineVersion", "target", "provenance", "evidence", "framing", "degradations"],
+  "properties": {
+    "id": { "$ref": "#/$defs/Uuid" },
+    "createdAt": { "$ref": "#/$defs/Timestamp" },
+    "engineVersion": {
+      "$ref": "#/$defs/SemVer",
+      "description": "Version of the analysis pipeline. Bumped on any change that can alter output for identical input."
+    },
+    "target": { "$ref": "#/$defs/Target" },
+    "provenance": { "$ref": "#/$defs/ProvenanceReport" },
+    "evidence": { "$ref": "#/$defs/EvidenceReport" },
+    "framing": { "$ref": "#/$defs/FramingReport" },
+    "degradations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Degradation" },
+      "description": "Every component that failed, was skipped, or ran in reduced form. Never omitted, never empty by convention: if a component was skipped because the user disabled it, that is still a degradation and the UI renders it. Silent partial results are how tools in this genre mislead people."
+    },
+    "reproducibility": { "$ref": "#/$defs/Reproducibility" }
+  },
+
+  "$defs": {
+
+    "Uuid": {
+      "type": "string",
+      "description": "UUIDv7. Time-ordered so exported analyses sort naturally.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 with explicit offset, always UTC (trailing Z)."
+    },
+    "SemVer": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-.]+)?$"
+    },
+    "Url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+    "Sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "UnitInterval": { "type": "number", "minimum": 0, "maximum": 1 },
+
+    "Reproducibility": {
+      "type": "object",
+      "description": "Everything needed to explain how this result was produced. Present in every export.",
+      "additionalProperties": false,
+      "required": ["mode", "components"],
+      "properties": {
+        "mode": {
+          "enum": ["local-byok", "self-hosted-proxy"],
+          "description": "Which deployment mode produced this analysis (see docs/ARCHITECTURE.md §Modes)."
+        },
+        "components": {
+          "type": "array",
+          "description": "One entry per model, lexicon, corpus, or prompt that influenced the output.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "id", "version"],
+            "properties": {
+              "kind": { "enum": ["llm", "onnx-model", "lexicon", "reference-corpus", "prompt", "retriever", "rule-pack"] },
+              "id": { "type": "string", "description": "Stable identifier, e.g. 'Xenova/nli-deberta-v3-xsmall' or 'hedging/hyland-v1'." },
+              "version": { "type": "string" },
+              "hash": { "$ref": "#/$defs/Sha256", "description": "Content hash. Required for kind='prompt' so a reader can verify the exact prompt text against the repo." },
+              "provider": { "type": "string", "description": "For kind='llm' or 'retriever': which provider received data." }
+            }
+          }
+        },
+        "tokenUsage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "promptTokens": { "type": "integer", "minimum": 0 },
+            "completionTokens": { "type": "integer", "minimum": 0 },
+            "estimatedCostUsd": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+
+    "Degradation": {
+      "type": "object",
+      "description": "A component that did not run, or did not run fully. The UI renders these; they are not diagnostics.",
+      "additionalProperties": false,
+      "required": ["component", "reason", "userMessage"],
+      "properties": {
+        "component": {
+          "enum": [
+            "framing.detector", "framing.model", "framing.reference-corpus", "framing.language-gate",
+            "provenance.c2pa", "provenance.exif", "provenance.phash", "provenance.publisher",
+            "provenance.hidden-text", "provenance.watermark",
+            "evidence.segmentation", "evidence.checkworthiness", "evidence.decontextualization",
+            "evidence.question-decomposition", "evidence.retrieval", "evidence.fetch",
+            "evidence.extraction", "evidence.dedup", "evidence.rerank", "evidence.stance",
+            "evidence.quote-verification", "evidence.claimreview", "evidence.temporal"
+          ]
+        },
+        "detail": { "type": "string", "description": "Free text scoping the failure, e.g. the detector name or the URL that failed." },
+        "reason": {
+          "enum": [
+            "not-configured", "user-disabled", "model-unavailable", "provider-unreachable",
+            "provider-rate-limited", "provider-error", "offline", "unsupported-language",
+            "unsupported-format", "robots-disallowed", "paywalled", "timeout",
+            "budget-exceeded", "quote-verification-failed", "content-too-short", "content-too-long",
+            "not-calibrated"
+          ]
+        },
+        "userMessage": {
+          "type": "string",
+          "description": "Plain-English sentence shown to the reader. Written to be honest about what is now unknown, not to reassure."
+        },
+        "affectedCount": { "type": "integer", "minimum": 0, "description": "How many items were dropped, e.g. sources removed by quote verification." }
+      }
+    },
+
+    "Anchor": {
+      "type": "object",
+      "description": "W3C Web Annotation Data Model selector set. quote is mandatory so an exported analysis can be re-anchored on a later visit even after the page re-renders; position and xpath are optimisations that may go stale.",
+      "additionalProperties": false,
+      "required": ["quote"],
+      "properties": {
+        "quote": {
+          "type": "object",
+          "description": "TextQuoteSelector.",
+          "additionalProperties": false,
+          "required": ["exact", "prefix", "suffix"],
+          "properties": {
+            "exact": { "type": "string", "minLength": 1 },
+            "prefix": { "type": "string", "description": "Up to 32 characters preceding exact. Empty string if at start of content." },
+            "suffix": { "type": "string", "description": "Up to 32 characters following exact. Empty string if at end of content." }
+          }
+        },
+        "position": {
+          "type": "object",
+          "description": "TextPositionSelector over the normalised text of the target (see docs/ARCHITECTURE.md §Normalisation).",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "integer", "minimum": 0 },
+            "end": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "xpath": {
+          "type": "object",
+          "description": "RangeSelector fallback. Least durable; used only when quote matching is ambiguous.",
+          "additionalProperties": false,
+          "required": ["value", "offset"],
+          "properties": {
+            "value": { "type": "string" },
+            "offset": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+
+    "Target": {
+      "oneOf": [
+        { "$ref": "#/$defs/PageTarget" },
+        { "$ref": "#/$defs/SelectionTarget" },
+        { "$ref": "#/$defs/ImageTarget" }
+      ]
+    },
+    "PageTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "url", "capturedAt", "contentHash"],
+      "properties": {
+        "kind": { "const": "page" },
+        "url": { "$ref": "#/$defs/Url" },
+        "canonicalUrl": { "$ref": "#/$defs/Url" },
+        "title": { "type": "string" },
+        "publishedAt": { "$ref": "#/$defs/Timestamp", "description": "As declared by the page. Unverified; used to resolve relative dates during decontextualisation." },
+        "language": { "type": "string", "description": "BCP 47 tag as detected, not as declared." },
+        "capturedAt": { "$ref": "#/$defs/Timestamp" },
+        "contentHash": { "$ref": "#/$defs/Sha256", "description": "Hash of the normalised extracted text. Lets an export be checked against a later visit to detect a stealth edit." },
+        "wordCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SelectionTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "url", "capturedAt", "contentHash", "anchor"],
+      "properties": {
+        "kind": { "const": "selection" },
+        "url": { "$ref": "#/$defs/Url" },
+        "title": { "type": "string" },
+        "publishedAt": { "$ref": "#/$defs/Timestamp" },
+        "language": { "type": "string" },
+        "capturedAt": { "$ref": "#/$defs/Timestamp" },
+        "contentHash": { "$ref": "#/$defs/Sha256" },
+        "wordCount": { "type": "integer", "minimum": 0 },
+        "anchor": { "$ref": "#/$defs/Anchor", "description": "Where the selection sits in the containing page." }
+      }
+    },
+    "ImageTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "sourceUrl", "capturedAt", "bytesHash"],
+      "properties": {
+        "kind": { "const": "image" },
+        "sourceUrl": { "type": "string", "description": "Absolute URL, or 'data:' / 'blob:' scheme marker without the payload." },
+        "pageUrl": { "$ref": "#/$defs/Url", "description": "Page the image was found on." },
+        "altText": { "type": "string", "description": "Retained for display only. Treated as untrusted attacker-controlled text; never reaches an LLM outside a delimited data block." },
+        "mimeType": { "type": "string" },
+        "byteLength": { "type": "integer", "minimum": 0 },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "properties": {
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "capturedAt": { "$ref": "#/$defs/Timestamp" },
+        "bytesHash": { "$ref": "#/$defs/Sha256" }
+      }
+    },
+
+    "ProvenanceReport": {
+      "type": "object",
+      "description": "Where the content came from. Every field in this report answers a question about signed or recorded history. None of them answers whether the content is true, and the copy in note and absenceDisclaimer exists to keep that distinction in front of the reader.",
+      "additionalProperties": false,
+      "required": ["absenceDisclaimer", "reverseSearchLinks"],
+      "properties": {
+        "c2pa": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["present", "validationState", "note"],
+          "properties": {
+            "present": { "type": "boolean" },
+            "validationState": {
+              "enum": ["valid", "invalid", "trusted", "untrusted", "error"],
+              "description": "valid/invalid describe cryptographic integrity of the manifest. trusted/untrusted describe whether the signer is on a recognised C2PA trust list. Both axes are reported because a manifest can be cryptographically valid and signed by a key nobody vouches for, or by a key that has since been revoked."
+            },
+            "manifestLocation": { "enum": ["embedded", "remote", "sidecar"] },
+            "signer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "onTrustList"],
+              "properties": {
+                "name": { "type": "string" },
+                "onTrustList": { "type": "boolean" },
+                "trustListKind": {
+                  "enum": ["conformance-program", "interim", "none"],
+                  "description": "Conformance-program credentials and older interim-trust-list entries are not the same assurance and are displayed differently."
+                },
+                "certExpiry": { "$ref": "#/$defs/Timestamp" },
+                "certRevoked": { "type": "boolean", "description": "Null/absent means revocation status could not be checked, which is not the same as 'not revoked'." }
+              }
+            },
+            "activeManifest": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["generator", "assertions", "ingredients"],
+              "properties": {
+                "label": { "type": "string" },
+                "generator": { "type": "string" },
+                "assertions": { "type": "array", "items": { "$ref": "#/$defs/Assertion" } },
+                "ingredients": { "type": "array", "items": { "$ref": "#/$defs/Ingredient" } }
+              }
+            },
+            "generativeAiAssertions": {
+              "type": "array",
+              "description": "c2pa.actions entries carrying a digitalSourceType indicating synthetic or composite origin. Presence is informative; absence proves nothing.",
+              "items": { "$ref": "#/$defs/Assertion" }
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "description": "ALWAYS populated. States what this manifest does and does not prove, in the reader's language. A valid manifest proves signed history, not truth: a perfectly credentialed photograph can be captioned to mean the opposite of what it shows."
+            }
+          }
+        },
+        "watermark": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "detected", "note"],
+          "properties": {
+            "provider": { "type": "string" },
+            "detected": {
+              "oneOf": [{ "type": "boolean" }, { "const": "unsupported" }],
+              "description": "'unsupported' means no public verification API exists for this provider. We say so rather than implying a capability we do not have."
+            },
+            "checkedAt": { "$ref": "#/$defs/Timestamp" },
+            "note": { "type": "string", "minLength": 1 }
+          }
+        },
+        "exif": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gpsPresent", "stripped"],
+          "properties": {
+            "camera": { "type": "string" },
+            "software": { "type": "string" },
+            "captureTime": { "type": "string", "description": "As recorded in the file, which may carry no timezone and may be wrong. Not normalised to UTC; displayed verbatim." },
+            "gpsPresent": { "type": "boolean" },
+            "gpsCoordinates": {
+              "type": "object",
+              "description": "Populated only after an explicit per-image user action. The subject of a photograph did not consent to having their location read out, so coordinates are never rendered by default.",
+              "additionalProperties": false,
+              "required": ["lat", "lon"],
+              "properties": {
+                "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+                "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+              }
+            },
+            "stripped": { "type": "boolean", "description": "Heuristic: the file shows the signature of a pipeline that removes metadata. True here is extremely common and means nothing about the image." }
+          }
+        },
+        "perceptualHash": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phash", "dhash", "priorSightings"],
+          "properties": {
+            "phash": { "type": "string" },
+            "dhash": { "type": "string" },
+            "priorSightings": {
+              "type": "array",
+              "description": "Matches from the user's own local IndexedDB store only. Never a third-party lookup, never leaves the device.",
+              "items": { "$ref": "#/$defs/Sighting" }
+            }
+          }
+        },
+        "reverseSearchLinks": {
+          "type": "array",
+          "description": "Deep links opened in a new tab on explicit user action. Nothing is uploaded until the user clicks. No face-identification service appears here, ever (see CONTRIBUTING.md non-goals).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["engine", "url"],
+            "properties": {
+              "engine": { "type": "string" },
+              "url": { "$ref": "#/$defs/Url" },
+              "warning": { "type": "string", "description": "Shown before the click, e.g. that this engine's results may include face matches." }
+            }
+          }
+        },
+        "publisher": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["domain"],
+          "properties": {
+            "domain": { "type": "string" },
+            "rdapRegistered": { "$ref": "#/$defs/Timestamp", "description": "Domain registration date via RDAP. A young domain is not a red flag on its own and the UI must not present it as one." },
+            "wikidataEntity": { "type": "string", "pattern": "^Q[0-9]+$" },
+            "ownedBy": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "wikidataId"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "wikidataId": { "type": "string", "pattern": "^Q[0-9]+$" }
+                }
+              }
+            },
+            "firstArchived": { "$ref": "#/$defs/Timestamp" },
+            "signsMedia": { "type": "boolean" },
+            "priorVersions": {
+              "type": "array",
+              "description": "Wayback snapshots that differ from the live page in headline or lede. Surfaces stealth edits.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["snapshotUrl", "snapshotAt", "changed"],
+                "properties": {
+                  "snapshotUrl": { "$ref": "#/$defs/Url" },
+                  "snapshotAt": { "$ref": "#/$defs/Timestamp" },
+                  "changed": {
+                    "type": "array",
+                    "items": { "enum": ["headline", "lede", "byline", "dateline"] }
+                  },
+                  "headlineThen": { "type": "string" },
+                  "headlineNow": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "hiddenText": {
+          "type": "object",
+          "description": "Text present to machines but not to human readers. Both a manipulation signal and a prompt-injection signal; the same findings feed the sanitiser (docs/THREAT-MODEL.md §Injection).",
+          "additionalProperties": false,
+          "required": ["found", "spans", "techniques"],
+          "properties": {
+            "found": { "type": "boolean" },
+            "spans": { "type": "array", "items": { "$ref": "#/$defs/Anchor" } },
+            "techniques": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "zero-width-characters", "bidi-override", "display-none", "visibility-hidden",
+                  "font-size-zero", "opacity-zero", "color-matches-background", "offscreen-positioning",
+                  "clip-rect", "unicode-confusables", "aria-label-payload", "alt-text-payload",
+                  "html-comment", "meta-tag"
+                ]
+              }
+            }
+          }
+        },
+        "absenceDisclaimer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Rendered whenever a provenance signal is missing. Absence of a manifest means nothing: social pipelines strip metadata on upload and transcode, messaging apps strip it, email clients do not preserve it, screenshots destroy it. Rendered in neutral typography, never in a warning colour."
+        }
+      }
+    },
+
+    "Assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "description": "C2PA assertion label, e.g. 'c2pa.actions.v2'." },
+        "action": { "type": "string", "description": "For action assertions, e.g. 'c2pa.created', 'c2pa.edited'." },
+        "digitalSourceType": { "type": "string", "format": "uri", "description": "IPTC DigitalSourceType URI, e.g. trainedAlgorithmicMedia." },
+        "softwareAgent": { "type": "string" },
+        "when": { "$ref": "#/$defs/Timestamp" },
+        "raw": { "description": "Verbatim assertion payload, retained for export and audit." }
+      }
+    },
+    "Ingredient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "relationship"],
+      "properties": {
+        "title": { "type": "string" },
+        "relationship": { "enum": ["parentOf", "componentOf", "inputTo"] },
+        "validationState": { "enum": ["valid", "invalid", "trusted", "untrusted", "error"] },
+        "thumbnailAvailable": { "type": "boolean" }
+      }
+    },
+    "Sighting": {
+      "type": "object",
+      "description": "A previous local analysis whose image hashes are within threshold of this one.",
+      "additionalProperties": false,
+      "required": ["analysisId", "pageUrl", "seenAt", "distance"],
+      "properties": {
+        "analysisId": { "$ref": "#/$defs/Uuid" },
+        "pageUrl": { "$ref": "#/$defs/Url" },
+        "seenAt": { "$ref": "#/$defs/Timestamp" },
+        "distance": { "type": "integer", "minimum": 0, "description": "Hamming distance between perceptual hashes." },
+        "hashKind": { "enum": ["phash", "dhash"] }
+      }
+    },
+
+    "EvidenceReport": {
+      "type": "object",
+      "description": "What other documents say. Every factual string in this report traces to a document fetched during this request. No string here is generated by a model asserting a fact of its own.",
+      "additionalProperties": false,
+      "required": ["claims", "skipped"],
+      "properties": {
+        "claims": { "type": "array", "items": { "$ref": "#/$defs/Claim" } },
+        "skipped": {
+          "type": "array",
+          "description": "Sentences deliberately not checked. Shown in the UI so the reader can see what the extractor chose to ignore.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["anchor", "reason"],
+            "properties": {
+              "anchor": { "$ref": "#/$defs/Anchor" },
+              "reason": { "enum": ["opinion", "prediction", "value-judgment", "not-checkworthy", "too-vague"] }
+            }
+          }
+        }
+      }
+    },
+
+    "Claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "anchor", "asWritten", "decontextualized", "checkworthiness", "questions", "sources", "independentOwners", "state", "existingFactChecks"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Uuid" },
+        "anchor": { "$ref": "#/$defs/Anchor" },
+        "asWritten": { "type": "string", "description": "Verbatim sentence from the target. This is what the UI displays." },
+        "decontextualized": {
+          "type": "string",
+          "description": "Self-contained restatement with pronouns, definite descriptions and deixis resolved. Used for retrieval and stance classification, never displayed as if the author wrote it."
+        },
+        "checkworthiness": {
+          "$ref": "#/$defs/UnitInterval",
+          "description": "Internal ranking signal. Not rendered as a number in the UI until calibration lands (see docs/EVAL-REPORT.md and ADR-018)."
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": { "type": "string" },
+          "description": "AVeriTeC-style verification questions. Displayed: the decomposition is what makes the retrieval auditable."
+        },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/Source" } },
+        "independentOwners": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Distinct owning entities among counted sources after syndication collapse, not distinct URLs. Twelve outlets owned by one group is one owner, and the UI says so when this is 1."
+        },
+        "state": {
+          "enum": ["corroborated-multi-source", "corroborated-single-source", "contested", "contradicted", "no-evidence-found", "not-verifiable-by-retrieval"],
+          "description": "Assigned by the documented rule set in docs/EVIDENCE-STATES.md. No model participates in this assignment. 'not-verifiable-by-retrieval' is the honest output for most interesting claims and is used liberally."
+        },
+        "stateRule": {
+          "type": "string",
+          "pattern": "^R[0-9]+$",
+          "description": "Which numbered rule in docs/EVIDENCE-STATES.md produced state. Shown in the UI on expand so the reader can check our working."
+        },
+        "temporalFlag": { "enum": ["evidence-postdates-claim", "claim-references-future", "stale-evidence"] },
+        "existingFactChecks": {
+          "type": "array",
+          "description": "Published human fact-checks via the Google Fact Check Tools API. Rendered above everything else on the claim card. These never alter Claim.state: we do not launder another organisation's verdict into our own state machine (ADR-010).",
+          "items": { "$ref": "#/$defs/ClaimReview" }
+        }
+      }
+    },
+
+    "ClaimReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["publisher", "url", "title"],
+      "properties": {
+        "publisher": { "type": "string" },
+        "url": { "$ref": "#/$defs/Url" },
+        "title": { "type": "string" },
+        "reviewedClaim": { "type": "string" },
+        "claimant": { "type": "string" },
+        "claimDate": { "$ref": "#/$defs/Timestamp" },
+        "reviewDate": { "$ref": "#/$defs/Timestamp" },
+        "textualRating": { "type": "string", "description": "The publisher's own wording, verbatim. Never mapped onto our vocabulary." },
+        "languageCode": { "type": "string" }
+      }
+    },
+
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "canonicalUrl", "title", "publisher", "retrievedAt", "stance", "quote", "quoteAnchor", "isPrimary", "paywalled", "quoteVerified"],
+      "properties": {
+        "url": { "$ref": "#/$defs/Url" },
+        "canonicalUrl": { "$ref": "#/$defs/Url" },
+        "title": { "type": "string" },
+        "publisher": { "type": "string" },
+        "ownerEntity": { "type": "string", "description": "Wikidata QID of the owning organisation where resolvable, else a normalised name." },
+        "publishedAt": { "$ref": "#/$defs/Timestamp" },
+        "retrievedAt": { "$ref": "#/$defs/Timestamp" },
+        "stance": {
+          "enum": ["supports", "contradicts", "contextualizes", "unrelated", "unrated"],
+          "description": "From an NLI model against the decontextualized claim, never freeform model judgement. 'unrated' means the stance model was unavailable (declined download, unsupported platform, timeout); the source is still shown, is never counted toward Claim.state, and a Degradation is recorded (ADR-004)."
+        },
+        "stanceConfidence": {
+          "$ref": "#/$defs/UnitInterval",
+          "description": "Absent when stance is 'unrated'. Rendered as a qualitative band, not a number, unless expected calibration error is under the threshold in docs/EVAL-REPORT.md."
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Under 25 words. Verified to appear in the fetched document under the normalisation defined in ADR-008. A source whose quote fails verification is dropped, not displayed with a caveat."
+        },
+        "quoteAnchor": {
+          "type": "object",
+          "description": "Offsets into the raw fetched document, mapped back from the normalised form, so a reader can find the quote in the original.",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "type": "integer", "minimum": 0 },
+            "end": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "quoteVerified": {
+          "const": true,
+          "description": "Structurally always true. A Source object cannot be constructed with an unverified quote; the runtime assertion drops the candidate before it reaches this type. This field exists so the guarantee is visible in an exported JSON file."
+        },
+        "isPrimary": { "type": "boolean", "description": "The document is the thing itself (filing, ruling, dataset, preprint) rather than reporting about it." },
+        "derivedFrom": { "$ref": "#/$defs/Url", "description": "Root of a syndication or rewrite chain. A story and its twenty rewrites are not corroboration." },
+        "paywalled": { "type": "boolean", "description": "Detected, disclosed, and linked. Never circumvented." },
+        "retriever": { "type": "string", "description": "Which retriever surfaced this document." },
+        "queryKind": {
+          "enum": ["claim-directed", "negation-directed", "neutral", "primary-source-site"],
+          "description": "Which query set found this document. Retained because it is the audit trail for §2.4: a reader can see whether contradicting sources only ever arrive via negation-directed queries."
+        }
+      }
+    },
+
+    "FramingReport": {
+      "type": "object",
+      "description": "How the text is written. Describes measurable properties of the prose with the triggering spans shown. Contains no authorship claim, no ideology label, no position on any political axis, and no document-level score.",
+      "additionalProperties": false,
+      "required": ["findings", "distributions", "sentimentTrajectory", "entityTreatment", "referenceCorpus", "language"],
+      "properties": {
+        "language": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["detected", "supported"],
+          "properties": {
+            "detected": { "type": "string" },
+            "supported": { "type": "boolean", "description": "False renders the whole panel as unsupported. English detectors are not run on non-English text." }
+          }
+        },
+        "findings": { "type": "array", "items": { "$ref": "#/$defs/Finding" } },
+        "distributions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hedgingDensity", "intensifierDensity", "namedAttributionRatio", "sentenceLengthVariance", "emotionalValenceRange"],
+          "properties": {
+            "hedgingDensity": { "$ref": "#/$defs/Percentile" },
+            "intensifierDensity": { "$ref": "#/$defs/Percentile" },
+            "namedAttributionRatio": { "$ref": "#/$defs/Percentile" },
+            "sentenceLengthVariance": { "$ref": "#/$defs/Percentile" },
+            "emotionalValenceRange": { "$ref": "#/$defs/Percentile" }
+          }
+        },
+        "stylometry": {
+          "type": "object",
+          "description": "Off by default. Hidden entirely below 300 words. Every string in this object describes properties of the text; none of them describes an author. There is no authorship classifier in this project and no field here may be interpreted as one.",
+          "additionalProperties": false,
+          "required": ["enabled", "wordCount", "disclosure", "measures"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "wordCount": { "type": "integer", "minimum": 0 },
+            "disclosure": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Shown before any measure. States that these are properties of the text, not evidence of authorship, and carries the measured false-positive rate from our own eval set on the non-native-English subset."
+            },
+            "measures": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/Percentile" }
+            }
+          }
+        },
+        "sentimentTrajectory": {
+          "type": "array",
+          "description": "Per-sentence valence in document order. A trajectory, never an average: the average is the thing that turns into a score.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["anchor", "valence"],
+            "properties": {
+              "anchor": { "$ref": "#/$defs/Anchor" },
+              "valence": { "type": "number", "minimum": -1, "maximum": 1 },
+              "arousal": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "entityTreatment": {
+          "type": "array",
+          "description": "For each named entity, the descriptive language attached to it. Rendered collapsed, as span lists, with no ordering that implies a winner. This is the honest form of 'bias detection': it shows that the text treats A and B differently, with receipts, and lets the reader decide whether that is warranted (ADR-014).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["entity", "epithets", "mentions"],
+            "properties": {
+              "entity": { "type": "string" },
+              "epithets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["text", "anchor", "relation"],
+                  "properties": {
+                    "text": { "type": "string" },
+                    "anchor": { "$ref": "#/$defs/Anchor" },
+                    "relation": { "enum": ["adjective", "appositive", "verb", "role-label"] }
+                  }
+                }
+              },
+              "mentions": { "type": "integer", "minimum": 1 },
+              "valence": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1,
+                "description": "Not rendered before calibration lands (ADR-018). Present in exports so the measure is auditable."
+              }
+            }
+          }
+        },
+        "referenceCorpus": {
+          "type": "object",
+          "description": "Percentiles are meaningless without a stated baseline, so the corpus and genre are displayed next to every percentile.",
+          "additionalProperties": false,
+          "required": ["id", "version", "genre", "displayName"],
+          "properties": {
+            "id": { "type": "string" },
+            "version": { "type": "string" },
+            "genre": { "enum": ["news", "encyclopedic"], "description": "Opinion and blog genres are unsupported in v1: no permissively-licensed corpus exists for them and we will not fabricate a baseline (ADR-006)." },
+            "displayName": { "type": "string" },
+            "documentCount": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+
+    "Percentile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "percentile", "unit"],
+      "properties": {
+        "value": { "type": "number" },
+        "percentile": { "type": "number", "minimum": 0, "maximum": 100 },
+        "unit": { "type": "string", "description": "e.g. 'cues per 1000 words'." },
+        "corpusMedian": { "type": "number" }
+      }
+    },
+
+    "Finding": {
+      "type": "object",
+      "description": "One rhetorical observation with the spans that triggered it. Never carries a score for the document.",
+      "additionalProperties": false,
+      "required": ["id", "detector", "technique", "anchors", "explanation", "docsAnchor"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Uuid" },
+        "detector": {
+          "enum": ["hedging", "boosting", "loaded-language", "attribution", "agency-deletion", "quantifier-vagueness", "entity-treatment", "emotional-appeal"]
+        },
+        "technique": {
+          "type": "string",
+          "description": "Where a taxonomy name applies, the SemEval-2020 Task 11 propaganda-technique name verbatim (loaded language, name calling, exaggeration/minimisation, appeal to fear-prejudice, doubt, flag-waving, causal oversimplification, thought-terminating cliche). Defined, documented and defensible names, not ones we invented."
+        },
+        "anchors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Anchor" } },
+        "explanation": { "type": "string", "description": "Short plain-English sentence describing what was observed, not what it implies about the author." },
+        "docsAnchor": { "type": "string", "description": "Fragment link into docs/DETECTORS.md for this detector's full description and known failure modes." },
+        "implementation": {
+          "enum": ["lexical", "model"],
+          "description": "Which path produced this finding. The no-model fallback runs before models finish loading and its findings are labelled, because they are coarser."
+        }
+      }
+    }
+  }
+}
