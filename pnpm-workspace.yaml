@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm blocks dependency build scripts unless they are approved here. Listing them explicitly
+# keeps `pnpm install` non-interactive on a clean clone, and makes the set of packages allowed
+# to execute code at install time reviewable in a diff.
+allowBuilds:
+  esbuild: true

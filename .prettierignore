@@ -1,0 +1,11 @@
+dist/
+node_modules/
+.venv/
+pnpm-lock.yaml
+packages/shared/src/generated/
+apps/api/src/veritas_api/generated/
+apps/api/tests/fixtures/
+
+# Hand-authored and formatted for reading: it is the gate artefact reviewers read, and
+# Prettier would expand every inline definition into eight lines of one key each.
+packages/shared/schema/analysis.schema.json

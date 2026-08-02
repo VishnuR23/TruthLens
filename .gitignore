@@ -1,0 +1,18 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Bundled model weights are fetched by scripts/fetch-models.mjs, not committed.
+apps/extension/public/models/
+
+# Eval datasets are fetched by script and are not ours to redistribute (ADR-012).
+packages/eval/data/
