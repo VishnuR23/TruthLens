@@ -1,4 +1,4 @@
-import type { Claim, EvidenceReport, Source } from '@veritas-lens/shared';
+import type { Claim, EvidenceReport, Source } from '@truthlens/shared';
 import type { ReactNode } from 'react';
 
 import { EVIDENCE_STATE, SKIPPED_REASON, STANCE } from '../copy.js';

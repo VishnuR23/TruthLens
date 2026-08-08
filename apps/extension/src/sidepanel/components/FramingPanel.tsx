@@ -1,4 +1,4 @@
-import type { FramingReport, Percentile } from '@veritas-lens/shared';
+import type { FramingReport, Percentile } from '@truthlens/shared';
 import type { ReactNode } from 'react';
 
 import { NoInformation, Quoted, Section } from './Section.js';

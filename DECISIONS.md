@@ -194,7 +194,7 @@ AVeriTeC is **CC-BY-NC-4.0** and its knowledge store is far too large for per-PR
 
 Per PR touching a scoring or retrieval path: a versioned 250-claim stratified subset, cached in CI. Nightly and on release: the full set. Results commit to `eval/results/<date>-<sha>.json` either way, so regressions are visible in the diff. Variance across seeds is reported; single-run numbers are not results.
 
-_Consequence to document, not hide:_ the non-commercial licence means a commercial fork of veritas-lens cannot redistribute our eval data. The README must not let "Apache-2.0" imply otherwise.
+_Consequence to document, not hide:_ the non-commercial licence means a commercial fork of TruthLens cannot redistribute our eval data. The README must not let "Apache-2.0" imply otherwise.
 
 ---
 

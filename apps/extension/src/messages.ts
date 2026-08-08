@@ -1,4 +1,4 @@
-import type { Analysis } from '@veritas-lens/shared';
+import type { Analysis } from '@truthlens/shared';
 
 /**
  * The message protocol between the three extension contexts. Everything crossing a context

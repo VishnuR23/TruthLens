@@ -1,10 +1,5 @@
-import {
-  buildAnchor,
-  hashNormalized,
-  normalizeText,
-  toNormalizedRange,
-} from '@veritas-lens/core';
-import type { SelectionTarget } from '@veritas-lens/shared';
+import { buildAnchor, hashNormalized, normalizeText, toNormalizedRange } from '@truthlens/core';
+import type { SelectionTarget } from '@truthlens/shared';
 
 import { stubAnalysisFor } from '../fixtures/stub-pipeline.js';
 import type { PageCapture } from '../messages.js';
@@ -20,7 +15,7 @@ import {
   setPanelState,
 } from '../platform/browser.js';
 
-const MENU_ID = 'veritas-lens.analyze-selection';
+const MENU_ID = 'TruthLens.analyze-selection';
 
 /**
  * Turns a raw page capture into the SelectionTarget the schema describes.
@@ -76,7 +71,7 @@ onAnalyzeRequested((tabId) => {
   void analyze(tabId).catch((error: unknown) => {
     // A failure here is the extension's fault, not the page's. The panel says so rather than
     // showing an empty result, which would read as "we looked and found nothing".
-    console.error('veritas-lens: analysis failed', error);
+    console.error('TruthLens: analysis failed', error);
     void setPanelState(tabId, { status: 'failed', reason: 'script-not-reachable' });
   });
 });

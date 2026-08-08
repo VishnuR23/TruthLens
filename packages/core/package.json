@@ -1,5 +1,5 @@
 {
-  "name": "@veritas-lens/core",
+  "name": "@truthlens/core",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
@@ -12,6 +12,6 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@veritas-lens/shared": "workspace:*"
+    "@truthlens/shared": "workspace:*"
   }
 }

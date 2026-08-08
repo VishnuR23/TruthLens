@@ -133,14 +133,14 @@ function capture(): CaptureResponse {
 
 declare global {
   interface Window {
-    __veritasLensCaptureReady?: true;
+    __truthLensCaptureReady?: true;
   }
 }
 
 // Injected once per page, but the user can trigger analysis repeatedly, so guard against
 // stacking up listeners on a page that has already been captured.
-if (window.__veritasLensCaptureReady !== true) {
-  window.__veritasLensCaptureReady = true;
+if (window.__truthLensCaptureReady !== true) {
+  window.__truthLensCaptureReady = true;
   chrome.runtime.onMessage.addListener(
     (message: Message, _sender, sendResponse: (response: CaptureResponse) => void) => {
       if (message.type !== 'capture-selection') return false;

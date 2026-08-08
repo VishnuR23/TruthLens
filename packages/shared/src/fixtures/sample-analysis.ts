@@ -359,7 +359,7 @@ export const sampleAnalysis: Analysis = {
       },
     ],
     referenceCorpus: {
-      id: 'veritas-news-v1',
+      id: 'truthlens-news-v1',
       version: '1.0.0',
       genre: 'news',
       displayName: 'Wikinews + public-domain newswire, 2019–2025',
@@ -394,7 +394,7 @@ export const sampleAnalysis: Analysis = {
     mode: 'local-byok',
     components: [
       { kind: 'rule-pack', id: 'framing/lexical', version: '0.1.0' },
-      { kind: 'reference-corpus', id: 'veritas-news-v1', version: '1.0.0' },
+      { kind: 'reference-corpus', id: 'truthlens-news-v1', version: '1.0.0' },
     ],
   },
 };

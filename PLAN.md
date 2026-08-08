@@ -1,4 +1,4 @@
-# veritas-lens — plan
+# TruthLens — plan
 
 A browser extension that surfaces provenance, counter-evidence, and rhetorical framing for the text and images on the page you're reading.
 

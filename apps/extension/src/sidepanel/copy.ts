@@ -1,4 +1,4 @@
-import type { Claim, Degradation, Source } from '@veritas-lens/shared';
+import type { Claim, Degradation, Source } from '@truthlens/shared';
 
 import type { CaptureFailure } from '../messages.js';
 

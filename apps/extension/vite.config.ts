@@ -42,7 +42,7 @@ function buildCaptureScript(): Plugin {
   });
 
   return {
-    name: 'veritas-lens:capture-script',
+    name: 'truthlens:capture-script',
     configResolved(config) {
       outdir = config.build.outDir;
     },

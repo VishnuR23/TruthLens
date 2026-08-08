@@ -1,10 +1,5 @@
-import {
-  analysisSchema,
-  sampleAnalysis,
-  type Analysis,
-  type Target,
-} from '@veritas-lens/shared';
-import { uuidv7 } from '@veritas-lens/core';
+import { analysisSchema, sampleAnalysis, type Analysis, type Target } from '@truthlens/shared';
+import { uuidv7 } from '@truthlens/core';
 
 /**
  * The Phase 1 stand-in for the analysis pipeline.

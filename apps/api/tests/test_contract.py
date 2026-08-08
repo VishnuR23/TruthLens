@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from veritas_api.main import app
+from truthlens_api.main import app
 
 client = TestClient(app)
 

@@ -371,7 +371,7 @@
       }
     ],
     "referenceCorpus": {
-      "id": "veritas-news-v1",
+      "id": "truthlens-news-v1",
       "version": "1.0.0",
       "genre": "news",
       "displayName": "Wikinews + public-domain newswire, 2019–2025",
@@ -407,7 +407,7 @@
       },
       {
         "kind": "reference-corpus",
-        "id": "veritas-news-v1",
+        "id": "truthlens-news-v1",
         "version": "1.0.0"
       }
     ]

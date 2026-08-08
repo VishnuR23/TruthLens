@@ -1,5 +1,5 @@
 {
-  "name": "veritas-lens",
+  "name": "truthlens",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @veritas-lens/extension dev",
+    "dev": "pnpm --filter @truthlens/extension dev",
     "build": "pnpm -r build",
-    "codegen": "pnpm --filter @veritas-lens/shared codegen",
-    "codegen:check": "pnpm --filter @veritas-lens/shared codegen:check",
+    "codegen": "pnpm --filter @truthlens/shared codegen",
+    "codegen:check": "pnpm --filter @truthlens/shared codegen:check",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",

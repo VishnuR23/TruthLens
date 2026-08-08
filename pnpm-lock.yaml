@@ -35,10 +35,10 @@ importers:
 
   apps/extension:
     dependencies:
-      '@veritas-lens/core':
+      '@truthlens/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@veritas-lens/shared':
+      '@truthlens/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       react:
@@ -78,7 +78,7 @@ importers:
 
   packages/core:
     dependencies:
-      '@veritas-lens/shared':
+      '@truthlens/shared':
         specifier: workspace:*
         version: link:../shared
 

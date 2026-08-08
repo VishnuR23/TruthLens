@@ -3,7 +3,7 @@ node_modules/
 .venv/
 pnpm-lock.yaml
 packages/shared/src/generated/
-apps/api/src/veritas_api/generated/
+apps/api/src/truthlens_api/generated/
 apps/api/tests/fixtures/
 
 # Hand-authored and formatted for reading: it is the gate artefact reviewers read, and

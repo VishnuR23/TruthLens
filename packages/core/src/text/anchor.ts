@@ -1,4 +1,4 @@
-import type { Anchor } from '@veritas-lens/shared';
+import type { Anchor } from '@truthlens/shared';
 
 import type { NormalizedText } from './normalize.js';
 

@@ -2,7 +2,7 @@
 
 ## The short version
 
-veritas-lens collects nothing. There is no telemetry, no analytics, no crash reporting, and no usage statistics — absent from the codebase, not switched off by a setting. We do not operate a server, we cannot see what you analyse, and we have no account system to attach anything to.
+TruthLens collects nothing. There is no telemetry, no analytics, no crash reporting, and no usage statistics — absent from the codebase, not switched off by a setting. We do not operate a server, we cannot see what you analyse, and we have no account system to attach anything to.
 
 You can verify this rather than trust it. Search the repository for `fetch(`, `XMLHttpRequest`, or `navigator.sendBeacon`. Every network call is in a provider or retriever module, is triggered by an action you took, and goes to an endpoint the options page named before the first request.
 

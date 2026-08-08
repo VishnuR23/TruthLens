@@ -10,7 +10,7 @@ import pkg from './package.json' with { type: 'json' };
  */
 export default defineManifest({
   manifest_version: 3,
-  name: 'veritas-lens',
+  name: 'TruthLens',
   version: pkg.version,
   description:
     'Surfaces provenance, counter-evidence, and rhetorical framing for the text and images on the page you are reading.',
@@ -32,7 +32,7 @@ export default defineManifest({
   ],
 
   action: {
-    default_title: 'veritas-lens — analyze selection',
+    default_title: 'TruthLens — analyze selection',
   },
 
   side_panel: {

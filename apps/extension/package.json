@@ -1,5 +1,5 @@
 {
-  "name": "@veritas-lens/extension",
+  "name": "@truthlens/extension",
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@veritas-lens/core": "workspace:*",
-    "@veritas-lens/shared": "workspace:*",
+    "@truthlens/core": "workspace:*",
+    "@truthlens/shared": "workspace:*",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

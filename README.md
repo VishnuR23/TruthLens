@@ -1,4 +1,4 @@
-# veritas-lens
+# TruthLens
 
 A browser extension that surfaces provenance, counter-evidence, and rhetorical framing for the text and images on the page you're reading.
 
@@ -115,7 +115,7 @@ These are not preferences. Violating one is a P0 bug, and several are enforced s
 
 The code is [Apache-2.0](LICENSE). Two things that licence does not cover, stated here so it does not imply more than it grants:
 
-- **Evaluation datasets are fetched by script, never vendored.** AVeriTeC is CC-BY-NC-4.0. A commercial fork of veritas-lens cannot redistribute our evaluation data, though it can fetch it under the dataset's own terms.
+- **Evaluation datasets are fetched by script, never vendored.** AVeriTeC is CC-BY-NC-4.0. A commercial fork of TruthLens cannot redistribute our evaluation data, though it can fetch it under the dataset's own terms.
 - **The reference corpus ships as derived statistics, not text.** Its sources (Wikinews, Wikipedia) are copyleft, so we publish the percentile tables, the derivation script, and a document-ID manifest rather than the corpus itself.
 
 Lexicons are audited before use and each carries a `PROVENANCE.md`; CI fails without one. MPQA (GPL), NRC EmoLex and VAD (non-commercial), and LIWC (proprietary) are never bundled.

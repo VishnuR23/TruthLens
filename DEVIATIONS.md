@@ -1,6 +1,6 @@
 # Deviations from the build brief
 
-Every place the implementation differs from BUILD BRIEF: veritas-lens, with the reason. Appended to as work proceeds, never rewritten.
+Every place the implementation differs from BUILD BRIEF: TruthLens, with the reason. Appended to as work proceeds, never rewritten.
 
 Deviations marked **approved** were raised before Phase 0 and accepted by the brief's author. Deviations marked **reported** are stated here for the record and may be reversed on request.
 

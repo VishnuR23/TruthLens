@@ -1,4 +1,4 @@
-import type { ProvenanceReport } from '@veritas-lens/shared';
+import type { ProvenanceReport } from '@truthlens/shared';
 import type { ReactNode } from 'react';
 
 import { NoInformation, Section } from './Section.js';

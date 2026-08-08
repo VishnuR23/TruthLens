@@ -29,7 +29,7 @@ const repoRoot = resolve(pkgRoot, '../..');
 
 const SCHEMA = join(pkgRoot, 'schema/analysis.schema.json');
 const ZOD_OUT = join(pkgRoot, 'src/generated/analysis.zod.ts');
-const PYDANTIC_OUT = join(repoRoot, 'apps/api/src/veritas_api/generated/analysis.py');
+const PYDANTIC_OUT = join(repoRoot, 'apps/api/src/truthlens_api/generated/analysis.py');
 const FIXTURE_SRC = join(pkgRoot, 'src/fixtures/sample-analysis.ts');
 const FIXTURE_OUT = join(repoRoot, 'apps/api/tests/fixtures/sample-analysis.json');
 const ROOT_NAME = 'Analysis';

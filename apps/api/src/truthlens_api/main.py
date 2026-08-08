@@ -21,7 +21,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from veritas_api.generated.analysis import Analysis
+from truthlens_api.generated.analysis import Analysis
 
 SCHEMA_PATH = (
     Path(__file__).resolve().parents[3].parent / "packages/shared/schema/analysis.schema.json"
@@ -30,13 +30,13 @@ SCHEMA_PATH = (
 
 def _version() -> str:
     try:
-        return version("veritas-api")
+        return version("truthlens-api")
     except PackageNotFoundError:  # running from a source checkout without an install
         return "0.0.0+source"
 
 
 app = FastAPI(
-    title="veritas-lens proxy",
+    title="TruthLens proxy",
     version=_version(),
     description=__doc__,
 )

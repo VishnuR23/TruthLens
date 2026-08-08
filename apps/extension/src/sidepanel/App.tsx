@@ -1,4 +1,4 @@
-import type { Analysis, Degradation } from '@veritas-lens/shared';
+import type { Analysis, Degradation } from '@truthlens/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { PanelState } from '../messages.js';
@@ -13,7 +13,7 @@ function Header({ subtitle }: { subtitle: string }): ReactNode {
   return (
     <header className="border-b border-rule px-4 pt-4 pb-3">
       <div className="flex items-baseline gap-2">
-        <h1 className="font-mono text-[13px] tracking-tight">veritas-lens</h1>
+        <h1 className="font-mono text-[13px] tracking-tight">TruthLens</h1>
         <span className="font-mono text-[10px] text-ink-quiet">
           what this will not tell you
         </span>
