@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/veritas-lens/veritas-lens/security/advisories/new
+    url: https://github.com/VishnuR23/TruthLens/security/advisories/new
     about: Report privately. Please do not open a public issue for a vulnerability.
   - name: Permanent non-goals
-    url: https://github.com/veritas-lens/veritas-lens/blob/main/CONTRIBUTING.md#permanent-non-goals
+    url: https://github.com/VishnuR23/TruthLens/blob/main/CONTRIBUTING.md#permanent-non-goals
     about: Face search, author identification, AI-authorship classification, and aggregate scores will not be built. Please read before proposing one.
   - name: Known limitations
-    url: https://github.com/veritas-lens/veritas-lens/blob/main/LIMITATIONS.md
+    url: https://github.com/VishnuR23/TruthLens/blob/main/LIMITATIONS.md
     about: The tool being wrong in a documented way is a limitation, not a bug. Check here first.

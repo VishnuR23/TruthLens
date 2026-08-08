@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/veritas-lens/veritas-lens/schema/analysis.schema.json",
+  "$id": "https://github.com/VishnuR23/TruthLens/schema/analysis.schema.json",
   "title": "Analysis",
   "description": "The complete result of one veritas-lens analysis. This document is the single source of truth for the shape of every result; Zod types and Pydantic models are generated from it in CI and the build fails on drift. Nothing in this schema expresses a summary judgement about the analysed content: there is deliberately no aggregate score, no verdict, and no truth rating anywhere in this file.",
   "type": "object",

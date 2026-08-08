@@ -51,8 +51,8 @@ Every component that failed or was skipped is listed in the result and rendered 
 There is no store listing, and there should not be one until the tool does something.
 
 ```bash
-git clone https://github.com/<your-fork>/veritas-lens
-cd veritas-lens
+git clone https://github.com/VishnuR23/TruthLens
+cd TruthLens
 pnpm install     # Node 22+, pnpm 11+. No API keys needed, now or later, for Panel C.
 pnpm dev
 ```
