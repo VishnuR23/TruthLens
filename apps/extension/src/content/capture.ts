@@ -1,12 +1,16 @@
-import type { CaptureResponse, Message, PageCapture } from '../messages.js';
+import type { CaptureResponse, Message, PageCapture, PageSpan } from '../messages.js';
 
 /**
  * Reads visible text and the current selection out of a page.
  *
  * Injected into the active tab on a user gesture rather than declared against <all_urls>, so
- * the extension needs no host permissions. It reads; it never writes. Highlighting arrives in
- * Phase 2 as an overlay layer, because mutating page nodes breaks React and contenteditable
- * (ADR-016), and nothing in this file may start doing that.
+ * the extension needs no host permissions.
+ *
+ * It reads the page's text and it never restructures it. Highlighting uses the CSS Custom
+ * Highlight API, which paints ranges without touching the node tree — wrapping spans around
+ * text breaks React reconciliation, contenteditable, and any page that holds its own Range
+ * objects (ADR-016). The single write to the document is one <style> element carrying the
+ * ::highlight rule, appended once. Nothing in this file may start mutating text nodes.
  */
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD']);
@@ -111,6 +115,79 @@ function declaredPublishedAt(): string | null {
   return document.querySelector<HTMLTimeElement>('time[datetime]')?.dateTime ?? null;
 }
 
+/**
+ * The last extraction, kept so a highlight request can be mapped back to text nodes without
+ * walking the document again. If the page changed underneath it, the ranges are stale and the
+ * offsets simply will not resolve — the highlight comes out short rather than wrong, because
+ * every range is built from the recorded node and offset rather than by searching for text.
+ */
+let lastExtracted: Extracted | null = null;
+
+const HIGHLIGHT_NAME = 'truthlens-finding';
+const STYLE_ID = 'truthlens-highlight-style';
+
+function ensureHighlightStyle(): void {
+  if (document.getElementById(STYLE_ID) !== null) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  // Background only, and a background the page's own text colour stays readable against in
+  // both light and dark. No colour here means anything; it marks a location.
+  style.textContent = `::highlight(${HIGHLIGHT_NAME}) { background-color: rgba(255, 214, 0, 0.38); }`;
+  document.head.append(style);
+}
+
+/** A raw-text offset resolved to the text node and node offset that contain it. */
+function locate(extracted: Extracted, offset: number): { node: Text; offset: number } | null {
+  for (let i = extracted.nodes.length - 1; i >= 0; i -= 1) {
+    const entry = extracted.nodes[i]!;
+    if (entry.start <= offset && offset <= entry.start + entry.node.data.length) {
+      return { node: entry.node, offset: offset - entry.start };
+    }
+  }
+  return null;
+}
+
+function highlight(spans: readonly PageSpan[]): void {
+  // Feature-detected rather than assumed: the API is Chrome 105+, and an older browser should
+  // simply not highlight instead of throwing inside a page it does not own.
+  if (typeof CSS === 'undefined' || !('highlights' in CSS)) return;
+
+  if (spans.length === 0) {
+    CSS.highlights.delete(HIGHLIGHT_NAME);
+    return;
+  }
+
+  const extracted = lastExtracted;
+  if (extracted === null) return;
+
+  const ranges: Range[] = [];
+  for (const span of spans) {
+    const from = locate(extracted, span.start);
+    const to = locate(extracted, span.end);
+    if (from === null || to === null) continue;
+    const range = document.createRange();
+    try {
+      range.setStart(from.node, from.offset);
+      range.setEnd(to.node, to.offset);
+    } catch {
+      continue; // The page moved under us. Skip this span rather than throw.
+    }
+    if (!range.collapsed) ranges.push(range);
+  }
+
+  if (ranges.length === 0) {
+    CSS.highlights.delete(HIGHLIGHT_NAME);
+    return;
+  }
+
+  ensureHighlightStyle();
+  CSS.highlights.set(HIGHLIGHT_NAME, new Highlight(...ranges));
+  ranges[0]!.startContainer.parentElement?.scrollIntoView({
+    block: 'center',
+    behavior: 'smooth',
+  });
+}
+
 function capture(): CaptureResponse {
   const selection = window.getSelection();
   if (selection === null || selection.rangeCount === 0 || selection.isCollapsed) {
@@ -118,6 +195,7 @@ function capture(): CaptureResponse {
   }
 
   const extracted = extractVisibleText();
+  lastExtracted = extracted;
   const range = selectionRange(extracted, selection.getRangeAt(0));
   if (range === null) return { ok: false, reason: 'selection-empty' };
 
@@ -143,6 +221,10 @@ if (window.__truthLensCaptureReady !== true) {
   window.__truthLensCaptureReady = true;
   chrome.runtime.onMessage.addListener(
     (message: Message, _sender, sendResponse: (response: CaptureResponse) => void) => {
+      if (message.type === 'highlight-spans') {
+        highlight(message.spans);
+        return false;
+      }
       if (message.type !== 'capture-selection') return false;
       sendResponse(capture());
       return false;

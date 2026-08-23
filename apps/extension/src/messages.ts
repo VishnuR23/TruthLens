@@ -6,6 +6,12 @@ import type { Analysis } from '@truthlens/shared';
  * the service worker checks `type` against this closed set and ignores anything else.
  */
 
+/** A span of the page's raw extracted text. Raw, not normalised, because the DOM is raw. */
+export interface PageSpan {
+  readonly start: number;
+  readonly end: number;
+}
+
 /** Raw text extracted from a page, with the selection expressed as offsets into it. */
 export interface PageCapture {
   readonly url: string;
@@ -33,7 +39,18 @@ export type CaptureResponse =
 export type PanelState =
   | { readonly status: 'idle' }
   | { readonly status: 'working'; readonly url: string }
-  | { readonly status: 'ready'; readonly analysis: Analysis }
+  | {
+      readonly status: 'ready';
+      readonly analysis: Analysis;
+      /**
+       * Where each finding sits in the page, by finding id.
+       *
+       * Kept beside the analysis rather than inside it: the schema is a closed shape with no
+       * room for browser coordinates, and an exported analysis should not carry offsets that
+       * are only meaningful against one rendering of one page at one moment.
+       */
+      readonly highlights: Readonly<Record<string, readonly PageSpan[]>>;
+    }
   | { readonly status: 'failed'; readonly reason: CaptureFailure };
 
 export type Message =
@@ -42,7 +59,14 @@ export type Message =
   /** Side panel -> service worker, on mount, because the panel may open after work finished. */
   | { readonly type: 'get-panel-state'; readonly tabId: number }
   /** Service worker -> side panel, when state changes while the panel is open. */
-  | { readonly type: 'panel-state'; readonly tabId: number; readonly state: PanelState };
+  | { readonly type: 'panel-state'; readonly tabId: number; readonly state: PanelState }
+  /**
+   * Side panel -> capture script. An empty list clears the highlight.
+   *
+   * Offsets only. The panel never sends text to be searched for, so a page cannot be made to
+   * mark up something the user never selected.
+   */
+  | { readonly type: 'highlight-spans'; readonly spans: readonly PageSpan[] };
 
 export const isMessage = (value: unknown): value is Message =>
   typeof value === 'object' &&

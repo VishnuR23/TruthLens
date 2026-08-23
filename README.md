@@ -4,7 +4,7 @@ A browser extension that surfaces provenance, counter-evidence, and rhetorical f
 
 > **Status: early. It does not analyse anything yet.**
 >
-> This is Phase 1 of 7. The extension builds, loads, captures a real text selection from a real page, and renders three panels — and those panels currently show **sample data from a fixture**, not an analysis. The panel says so, in the panel, above the results.
+> This is Phase 2 of 7. The **framing panel is real**: it reads the text you selected, on your device, with no network call and no API key, and it links every finding to a page explaining what that finding does not mean. The provenance and evidence panels still show **sample data from a fixture**. The panel says so, in the panel, above the results.
 >
 > What is real today: the result schema, the text normaliser and anchoring, the codegen and its drift checks, the permission model, and the CI. What is not: every detector, every retriever, every model. See [Status](#status).
 >
@@ -36,8 +36,8 @@ Every component that failed or was skipped is listed in the result and rendered 
 | Phase           | What lands                                      | State                       |
 | --------------- | ----------------------------------------------- | --------------------------- |
 | 0 — Design      | Schema, architecture, threat model, ADRs        | Complete                    |
-| 1 — Skeleton    | Monorepo, codegen, capture, panel shell, CI     | **Complete. You are here.** |
-| 2 — Framing     | The eight detectors, on-device, no network      | Not started                 |
+| 1 — Skeleton    | Monorepo, codegen, capture, panel shell, CI     | Complete                    |
+| 2 — Framing     | The eight detectors, on-device, no network      | **Complete. You are here.** |
 | 3 — Evidence    | Retrieval, stance, quote verification           | Not started                 |
 | 4 — Provenance  | C2PA, EXIF, pHash, publisher records            | Not started                 |
 | 5 — Adversarial | Sanitisation and the injection canary suite     | Not started                 |
@@ -76,7 +76,7 @@ apps/extension     MV3 — TypeScript, React, Vite, Tailwind
 apps/api           Optional self-hosted proxy. Never required, never hosted by us.
 packages/core      The analysis pipeline. No DOM, no Node, no fetch.
 packages/shared    The JSON Schema, and the Zod and Pydantic generated from it
-docs/              Architecture, threat model, evidence-state rules
+docs/              Architecture, threat model, detectors, evidence-state rules
 ```
 
 Two deployment modes. **Mode A** is the default and what a store build would be: everything runs on your device, and any language-model call goes directly from your browser to a provider you chose with a key you supplied, or to a local Ollama. **Mode B** is an optional proxy you host yourself, for a team that wants a shared cache and provider keys off individual machines. We do not run a hosted instance of it and the compose file collects nothing.
@@ -104,6 +104,7 @@ These are not preferences. Violating one is a P0 bug, and several are enforced s
 | Document                                                              | What it settles                                                           |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [`analysis.schema.json`](packages/shared/schema/analysis.schema.json) | The shape of every result, and why each field exists                      |
+| [`docs/DETECTORS.md`](docs/DETECTORS.md)                              | Every framing detector, what it means, and how each one is wrong          |
 | [`docs/EVIDENCE-STATES.md`](docs/EVIDENCE-STATES.md)                  | How a claim's state is decided. Seven rules, no model. Disagree here.     |
 | [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md)                        | Four adversaries, starting with the person using this tool                |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                        | Packages, processes, budgets, provider boundary                           |

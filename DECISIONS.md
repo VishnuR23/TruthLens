@@ -80,6 +80,21 @@ All ONNX inference runs in the **side panel page**, never the service worker, be
 
 _Argument against:_ rule-based NER will visibly miss entities in `entityTreatment`, which is one of the more interesting outputs. Revisit if Phase 2 evaluation shows recall is bad enough to make the panel misleading rather than merely incomplete.
 
+#### Amendment, 2026-08-22 (Phase 2) — one build for everyone; NLI becomes an opt-in download
+
+The store/self-hosted tiering above was chosen on the belief that an 87 MB stance model could not reach store users. ADR-002's amendment established that model weights are **data**, not remote-hosted code, so they can. The tiering is therefore replaced:
+
+| Was                                            | Is                                                                      |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| NLI tier available only in a self-hosted build | One build. NLI offered to every user as an **opt-in download**          |
+| Self-hosted users get better stance quality    | Everyone gets the same offer, and the same `unrated` fallback (ADR-004) |
+
+The download is opt-in rather than automatic because it is an 87 MB fetch the user did not ask for, and because §2.5 means no silent network calls — the first fetch of the weights is a network call, and it needs a click. Declining leaves stance `unrated`, which is a first-class state that produces a `Degradation` rather than a silent gap.
+
+The self-hosted build stops being a quality tier. It remains for Mode B (bring-your-own inference endpoint), which is a different thing.
+
+**What Phase 2 settled about the NER half of this ADR.** Rule-based NER stays. Its failure modes, measured on the fixture articles: wink's lite tagger mislabels the second word of some organisation names, and no pronouns are resolved, so epithet lists come out partial. Partial is the honest word — every epithet displayed is anchored to a span that is genuinely in the text. A partial list is not misleading in the way a wrong one would be, and both limits are stated in `docs/DETECTORS.md` next to the output they affect.
+
 ---
 
 ### ADR-004 — `Source.stance` gains an `unrated` member
@@ -269,3 +284,19 @@ When re-anchoring fails, the highlight is removed and the finding stays in the p
 Where ECE exceeds threshold, the UI shows a qualitative band permanently — not as a temporary state pending a fix.
 
 _Consequence for the phase gates:_ Phases 3–5 ship a UI containing no numbers at all. Phase 3's gate reports stance accuracy in the eval output, not in the product.
+
+---
+
+### ADR-019 — Highlighting uses the CSS Custom Highlight API, not an overlay layer
+
+**Status:** accepted · 2026-08-22 (Phase 2)
+
+ADR-016 forbade wrapping page text in `<span>` elements to highlight it: that mutation breaks React reconciliation, breaks `contenteditable`, and invalidates any `Range` the page is holding. The planned replacement was a positioned overlay layer drawing rectangles over `getClientRects()`.
+
+The CSS Custom Highlight API does the same job without either problem. `CSS.highlights.set(name, new Highlight(...ranges))` paints ranges the browser already understands, styled through `::highlight()`. No wrapper nodes, no rectangle bookkeeping, nothing to reposition on scroll or resize or reflow.
+
+The one write to the page is a single `<style>` element carrying the `::highlight` rule, appended once and identified by id.
+
+_Consequences:_ Chrome 105+ only. The capture script feature-detects and simply does not highlight where the API is missing — the finding stays readable in the panel, which is where the result actually lives. Offsets are sent, never text, so a page cannot be induced to mark up something the user did not select. Every range is rebuilt from a recorded text node and offset rather than by searching for the quote, so a page that changed underneath produces a short highlight rather than a wrong one.
+
+_Argument against:_ an overlay would work in Firefox's older releases too, and Phase 7 ports `platform/`. Accepted because Firefox has supported the API since 140, and because the overlay's scroll-and-reflow bookkeeping is a permanent maintenance cost paid to support browsers we do not yet target.

@@ -1,8 +1,13 @@
 import type { Analysis, Degradation } from '@truthlens/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import type { PanelState } from '../messages.js';
-import { activeTabId, fetchPanelState, subscribeToPanelState } from '../platform/browser.js';
+import type { PageSpan, PanelState } from '../messages.js';
+import {
+  activeTabId,
+  fetchPanelState,
+  highlightInPage,
+  subscribeToPanelState,
+} from '../platform/browser.js';
 import { EvidencePanel } from './components/EvidencePanel.js';
 import { FramingPanel } from './components/FramingPanel.js';
 import { ProvenancePanel } from './components/ProvenancePanel.js';
@@ -55,27 +60,51 @@ function Degradations({ items }: { items: readonly Degradation[] }): ReactNode {
 }
 
 /**
- * Phase 1 marker. The target above is real — captured, normalised, hashed, and anchored — and
- * the three panels below are the sample in packages/shared/src/fixtures. This banner is
- * removed when the last panel gets a real implementation, and not before.
+ * Which panels are real yet.
+ *
+ * Framing is computed from the selection. Provenance and evidence are still the sample in
+ * packages/shared/src/fixtures, and a reader who does not know that will read invented sources
+ * as things we found. The banner names the panels it applies to, and each line is deleted when
+ * that panel gets a real implementation — not before.
  */
 function FixtureBanner(): ReactNode {
   return (
     <p className="border-b border-rule px-4 py-2 font-mono text-[10px] text-ink-quiet">
-      Sample data. The panels below are a fixture, not an analysis of this page. Only the
-      selection above was read.
+      The provenance and evidence panels below are sample data — a fixture, not an analysis of
+      this page. The framing panel is real: it was computed on this device from the text you
+      selected, and nothing was sent anywhere.
     </p>
   );
 }
 
-function Result({ analysis }: { analysis: Analysis }): ReactNode {
+function Result({
+  analysis,
+  highlights,
+  tabId,
+}: {
+  analysis: Analysis;
+  highlights: Readonly<Record<string, readonly PageSpan[]>>;
+  tabId: number | null;
+}): ReactNode {
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const select = (findingId: string | null): void => {
+    setSelected(findingId);
+    if (tabId === null) return;
+    highlightInPage(tabId, findingId === null ? [] : (highlights[findingId] ?? []));
+  };
+
   return (
     <>
       <FixtureBanner />
       <Degradations items={analysis.degradations} />
+      <FramingPanel
+        report={analysis.framing}
+        selectedFinding={selected}
+        {...(tabId === null ? {} : { onSelectFinding: select })}
+      />
       <ProvenancePanel report={analysis.provenance} />
       <EvidencePanel report={analysis.evidence} />
-      <FramingPanel report={analysis.framing} />
       <footer className="px-4 py-3 font-mono text-[10px] text-ink-quiet">
         {analysis.id} · engine {analysis.engineVersion} ·{' '}
         {new Date(analysis.createdAt).toLocaleString('en')}
@@ -84,7 +113,7 @@ function Result({ analysis }: { analysis: Analysis }): ReactNode {
   );
 }
 
-function Body({ state }: { state: PanelState }): ReactNode {
+function Body({ state, tabId }: { state: PanelState; tabId: number | null }): ReactNode {
   switch (state.status) {
     case 'idle':
       return (
@@ -111,12 +140,13 @@ function Body({ state }: { state: PanelState }): ReactNode {
       );
     }
     case 'ready':
-      return <Result analysis={state.analysis} />;
+      return <Result analysis={state.analysis} highlights={state.highlights} tabId={tabId} />;
   }
 }
 
 export function App(): ReactNode {
   const [state, setState] = useState<PanelState>({ status: 'idle' });
+  const [tabId, setTabId] = useState<number | null>(null);
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
@@ -129,6 +159,7 @@ export function App(): ReactNode {
       }
       const current = await fetchPanelState(tabId);
       if (cancelled) return;
+      setTabId(tabId);
       setState(current);
       unsubscribe = subscribeToPanelState(tabId, setState);
     });
@@ -149,7 +180,7 @@ export function App(): ReactNode {
   return (
     <main className="min-h-full">
       <Header subtitle={subtitle} />
-      <Body state={state} />
+      <Body state={state} tabId={tabId} />
     </main>
   );
 }

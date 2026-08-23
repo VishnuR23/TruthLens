@@ -8,7 +8,7 @@ If you are about to put a screenshot of this tool into an argument about a perso
 
 ## The tool does not work yet
 
-Phase 1 of 7. The extension captures a real selection and renders a fixture. No detector, retriever, or model is implemented. Everything below describes limitations that will still be true when they are.
+Phase 2 of 7. The framing detectors are implemented and run on your device. No retriever, no stance model, and no provenance check is implemented yet — the provenance and evidence panels render a fixture, and the panel says so above them. Everything below describes limitations that will still be true when they are implemented.
 
 ## What no output means
 

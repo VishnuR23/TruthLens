@@ -16,3 +16,4 @@ apps/extension/public/models/
 
 # Eval datasets are fetched by script and are not ours to redistribute (ADR-012).
 packages/eval/data/
+.tmp/

@@ -1,4 +1,4 @@
-import type { CaptureResponse, Message, PanelState } from '../messages.js';
+import type { CaptureResponse, Message, PageSpan, PanelState } from '../messages.js';
 
 /**
  * Every chrome.* call in this extension. Nothing else imports the chrome namespace, so the
@@ -65,6 +65,17 @@ export async function requestCapture(tabId: number): Promise<CaptureResponse> {
   } catch {
     return { ok: false, reason: 'script-not-reachable' };
   }
+}
+
+/**
+ * Asks the page to paint (or, with an empty list, to clear) a highlight.
+ *
+ * Fire-and-forget: if the tab navigated away, or the capture script is no longer there, the
+ * highlight simply does not appear. Nothing else in the panel depends on it.
+ */
+export function highlightInPage(tabId: number, spans: readonly PageSpan[]): void {
+  const message: Message = { type: 'highlight-spans', spans };
+  chrome.tabs.sendMessage(tabId, message).catch(() => undefined);
 }
 
 const stateKey = (tabId: number): string => `panel-state:${tabId}`;

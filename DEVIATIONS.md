@@ -123,3 +123,21 @@ TypeScript 7.0.2 is released, but `typescript-eslint@8.65.0` declares `typescrip
 The Phase 1 gate as written implies loading the unpacked extension and exercising it. At the author's instruction this was not done: the project is being open-sourced for others to run, and pointing an automated browser at arbitrary pages is an odd thing to do while building a tool whose primary security boundary is attacker-controlled page content.
 
 What is verified is stated plainly in the Phase 1 gate summary. What is not: `chrome.sidePanel.open`, the context menu, the keyboard command, `scripting.executeScript` against a real page, and the panel's rendering in Chrome. Those are unexercised, and no claim is made about them.
+
+## Recorded at Phase 2 — 2026-08-22
+
+### D-022 — Highlighting is the CSS Custom Highlight API, not the planned overlay layer · reported (ADR-019)
+
+§8 and ADR-016 specify an overlay layer positioned over `getClientRects()`. The CSS Custom Highlight API achieves the same result — ranges painted without touching the node tree — with no rectangle bookkeeping and no repositioning on scroll or reflow. The constraint ADR-016 exists to enforce, _never mutate page text nodes_, is met more completely than the overlay would have met it: there are no added nodes at all, only one `<style>` element. Costs Chrome 105+ / Firefox 140+; feature-detected, and the finding is fully readable in the panel without it.
+
+### D-023 — `vader-sentiment` and `wink-nlp` are reached through typed local wrappers · reported
+
+Neither ships usable type declarations for the calls this project makes: `vader-sentiment` ships none at all, and `wink-nlp` types `its.lemma` as taking model addons that its own `out()` signature does not accept. Rather than spread `any` through the detectors, each is reached through one small module — `packages/core/src/framing/vader.ts` and `wink.ts` — where the suppression is on a single line with the reason next to it. A rename in a minor release then becomes a compile error in one file rather than a silent `undefined` in a panel.
+
+### D-024 — shadcn/ui still not used · reported (supersedes the revisit note in D-019)
+
+D-019 said to revisit at Phase 2, when highlighting and filtering arrive. Highlighting arrived as a text button and a page-side paint; there is still one interactive component in the panel. The library is not pulled in. Revisit when the options page lands in Phase 4.
+
+### D-025 — The performance test asserts the budget, not the measured time · reported
+
+The Phase 2 gate names p95 < 1.2 s warm and < 200 ms lexical. Measured on 1,841 words: 97 ms and 35 ms, with a 62 ms one-time model load. `perf.test.ts` asserts the _budget_ rather than anything near the measurement, because a test pinned to this machine's timings fails on slower hardware for no reason a reader could act on. What it catches is an accidental quadratic, which is the regression worth catching.

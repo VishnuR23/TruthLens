@@ -1,0 +1,21 @@
+{
+  "name": "@truthlens/corpus",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build:corpus": "esbuild scripts/build.ts --bundle --platform=node --format=esm --outfile=.tmp/build.mjs --log-level=warning && node .tmp/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@truthlens/core": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}

@@ -12,6 +12,7 @@ It does not tell you whether something is true, whether text was written by AI, 
 | `docs/EVIDENCE-STATES.md`                     | How `Claim.state` is assigned. Deterministic rules, no model. The thing to disagree with.      |
 | `docs/ARCHITECTURE.md`                        | Packages, processes, budgets, model set, provider boundary.                                    |
 | `docs/THREAT-MODEL.md`                        | Four adversaries, starting with the operator of this tool.                                     |
+| `docs/DETECTORS.md`                           | Each framing detector, what a finding does not mean, and its known failure modes.              |
 | `DECISIONS.md`                                | 18 ADRs, one amended in Phase 1. The ones with an argument against are the ones worth reading. |
 | `DEVIATIONS.md`                               | 21 places this differs from the brief, with reasons. One of them is withdrawn.                 |
 
@@ -43,7 +44,7 @@ Each gate is demonstrated by running things and showing output, not asserted. Wo
 
 **Gate:** the schema and the evidence-state rules can be read and disagreed with concretely.
 
-### Phase 1 — Skeleton · complete, awaiting gate
+### Phase 1 — Skeleton · complete
 
 Monorepo with pnpm workspaces. Both apps boot. Schema codegen wired both ways with drift detection. CI green on lint, typecheck, unit, build, and bundle size. Docker Compose up. Selection → side panel → stubbed result renders end to end, with the stub confined to a named fixture module.
 
@@ -51,13 +52,15 @@ Also settled here, because they are architectural: inference in the side panel p
 
 **Gate:** `pnpm i && pnpm dev` works from a clean clone on a machine with no API keys.
 
-### Phase 2 — Framing
+### Phase 2 — Framing · complete
 
 The panel that works without caveats, so it ships first and carries the demo. Fully local: no network, no key, no LLM.
 
 Eight detectors, each returning findings with anchors and no document score: hedging/boosting (Hyland's taxonomy, dependency-disambiguated), loaded language (SemEval-2020 Task 11 names verbatim), attribution quality, agency deletion, quantifier vagueness, entity treatment, emotional appeal, and stylometric description. Span highlighting via the overlay. Reference corpus and its derivation script. A `PROVENANCE.md` per lexicon, CI failing without one. Lexical fallback for every detector. Language gating — non-English renders as unsupported rather than running English detectors on it.
 
-**Gate:** three fixture articles with known rhetorical features analysed; findings match hand-labelled expectations; runs with the network disabled; p95 < 1.2 s warm and < 200 ms on the fallback path.
+**Gate: met.** Three fixture articles with hand-labelled features analysed on both paths; 111 tests green across the workspace, including a check that every `docsAnchor` a finding emits resolves to a real section of `docs/DETECTORS.md`. No detector opens a socket, so "network disabled" is structural rather than tested by unplugging something. Measured on 1,841 words (Apple silicon, Node 24): model load 62 ms once per context, tagged path p95 **97 ms**, lexical path p95 **35 ms** — against budgets of 1,200 ms and 200 ms. The budget is asserted in `packages/core/src/framing/perf.test.ts` at the budget, not at the measured time, so the test catches an accidental quadratic without failing on slower hardware.
+
+Highlighting landed as the CSS Custom Highlight API rather than an overlay layer: it paints ranges without touching the node tree, which is what ADR-016 was protecting. Clicking a finding marks its spans in the page; the only write to the document is a single `<style>` element.
 
 ### Phase 3 — Evidence
 
@@ -98,7 +101,7 @@ README leading with limitations, `LIMITATIONS.md`, `PRIVACY.md`, `SECURITY.md` w
 Carried forward rather than resolved by assumption.
 
 1. **ADR-009** — does `contradicted` at one source survive contact with measured NLI precision? Decided at Phase 6.
-2. ~~**ADR-002** — Chrome Web Store's remote-code policy is re-verified in Phase 1.~~ **Resolved, against the original decision.** WASM is code and must be bundled; model weights are data and may be fetched at runtime. The store/self-hosted model tiering in ADR-003 was chosen on the wrong premise and is reopened for decision at the Phase 1 gate.
-3. **ADR-003** — rule-based NER's recall on `entityTreatment`. If Phase 2 shows it makes the panel misleading rather than merely incomplete, the model tiering is reconsidered.
+2. ~~**ADR-002** — Chrome Web Store's remote-code policy is re-verified in Phase 1.~~ **Resolved, against the original decision.** WASM is code and must be bundled; model weights are data and may be fetched at runtime. The tiering it invalidated is settled in ADR-003's second amendment: one build for everyone, NLI as an opt-in download.
+3. ~~**ADR-003** — rule-based NER's recall on `entityTreatment`.~~ **Answered in Phase 2: incomplete, not misleading.** wink's tagger misses the second word of some organisation names (it calls the "Watch" in "Estuary Watch" a verb) and resolves no pronouns, so the epithet lists are partial. They are not wrong — every epithet is anchored to a span that is really there. Both failure modes are named in `docs/DETECTORS.md`. Rule-based NER stays.
 4. **Brave Search API terms** for client-side use with a user-supplied key — confirmed in Phase 3 before that retriever is wired.
 5. **Opinion-genre baseline** — no permissive corpus exists today. If one appears, ADR-006 and the schema's `genre` enum change together.

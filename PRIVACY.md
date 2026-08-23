@@ -6,7 +6,7 @@ TruthLens collects nothing. There is no telemetry, no analytics, no crash report
 
 You can verify this rather than trust it. Search the repository for `fetch(`, `XMLHttpRequest`, or `navigator.sendBeacon`. Every network call is in a provider or retriever module, is triggered by an action you took, and goes to an endpoint the options page named before the first request.
 
-> **Where this actually stands (Phase 1).** The extension currently makes **no network requests at all**. No provider, retriever, or model is implemented, and there is no options page yet. The rest of this document describes the design each piece is being built to, and a row in the table below becomes true only when the phase that implements it ships. It is written now so that it is a commitment rather than a description written afterwards to fit whatever got built.
+> **Where this actually stands (Phase 2).** The extension still makes **no network requests at all**. The framing detectors are implemented and run entirely on your device, on text you selected, with no key and no upload. No retriever, provider, or remote model is implemented, and there is no options page yet. The rest of this document describes the design each piece is being built to, and a row in the table below becomes true only when the phase that implements it ships. It is written now so that it is a commitment rather than a description written afterwards to fit whatever got built.
 
 ## What stays on your device, always
 

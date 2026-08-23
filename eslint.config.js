@@ -6,6 +6,9 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      // esbuild's scratch output from the corpus build script. Generated, transient, and not
+      // ours to lint.
+      '**/.tmp/**',
       '**/node_modules/**',
       '**/.venv/**',
       'packages/shared/src/generated/**',
